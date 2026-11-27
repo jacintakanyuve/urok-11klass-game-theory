@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Информатика 11 класс: Дискретные игры с полной информацией. Дерево игры и выигрышная стратегия</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --primary: #1d4ed8;
+      --primary-dark: #1e3a8a;
+      --primary-light: #dbeafe;
+      --accent: #0f766e;
+      --accent-light: #ccfbf1;
+      --success: #059669;
+      --success-light: #d1fae5;
+      --warning: #d97706;
+      --warning-light: #fef3c7;
+      --danger: #dc2626;
+      --danger-light: #fee2e2;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: #cbd5e1;
+      --radius: 16px;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding-bottom: 56px;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+
+    .topbar-inner {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    .topbar-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    .date-pill {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-light);
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    .timer-box {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      transition: width 0.35s ease;
+    }
+
+    .nav-pills {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-top: 10px;
+      scrollbar-width: none;
+    }
+
+    .nav-pills::-webkit-scrollbar {
+      display: none;
+    }
+
+    .nav-pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      padding: 8px 14px;
+      min-height: 44px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+
+    .nav-pill.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .nav-pill.done {
+      border-color: var(--success);
+      color: var(--success);
+      background: var(--success-light);
+    }
+
+    .nav-pill.active.done {
+      background: var(--success);
+      color: #fff;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 20px auto 0;
+      padding: 0 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 24px;
+      margin-bottom: 20px;
+      border: 1px solid rgba(203, 213, 225, 0.75);
+    }
+
+    .module {
+      display: none;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .module.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      line-height: 1.25;
+      margin-bottom: 10px;
+    }
+
+    h2 {
+      font-size: 1.28rem;
+      margin-bottom: 12px;
+      color: var(--primary-dark);
+    }
+
+    h3 {
+      font-size: 1.06rem;
+      margin: 16px 0 8px;
+    }
+
+    p {
+      margin-bottom: 12px;
+    }
+
+    ul, ol {
+      margin: 8px 0 14px 20px;
+    }
+
+    li {
+      margin-bottom: 6px;
+    }
+
+    code {
+      font-family: "Courier New", Courier, monospace;
+      background: #e2e8f0;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 0.92em;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .time-tag {
+      display: inline-block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-light);
+      padding: 4px 10px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+
+    .callout {
+      background: var(--surface-soft);
+      border-left: 4px solid var(--primary);
+      padding: 14px 16px;
+      border-radius: 0 12px 12px 0;
+      margin: 14px 0;
+    }
+
+    .callout.warn {
+      border-left-color: var(--warning);
+      background: var(--warning-light);
+    }
+
+    .callout.success {
+      border-left-color: var(--success);
+      background: var(--success-light);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin: 14px 0;
+    }
+
+    .info-box {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .info-box strong {
+      display: block;
+      font-size: 1.02rem;
+      margin-bottom: 6px;
+      color: var(--primary-dark);
+    }
+
+    .code-block {
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 0.86rem;
+      line-height: 1.55;
+      padding: 14px 16px;
+      border-radius: 12px;
+      overflow-x: auto;
+      margin: 12px 0;
+      white-space: pre;
+    }
+
+    .interactive-zone {
+      background: #f8fafc;
+      border: 2px dashed #93c5fd;
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-top: 18px;
+    }
+
+    .interactive-title {
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: var(--primary-dark);
+      margin-bottom: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      min-height: 44px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .btn:hover {
+      background: var(--primary-dark);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .btn-secondary:hover {
+      background: #cbd5e1;
+    }
+
+    .btn-success {
+      background: var(--success);
+    }
+
+    .btn-success:hover {
+      background: #047857;
+    }
+
+    .btn-sm {
+      padding: 8px 14px;
+      min-height: 44px;
+      font-size: 0.88rem;
+      border-radius: 9px;
+    }
+
+    .nav-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 22px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .input-field {
+      width: 100%;
+      padding: 11px 14px;
+      min-height: 44px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      margin: 8px 0 12px;
+    }
+
+    /* Карточки выбора */
+    .sort-item, .calc-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+
+    .sort-item-text {
+      margin-bottom: 10px;
+      font-size: 0.95rem;
+    }
+
+    .sort-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .choice-btn {
+      background: var(--surface-soft);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      min-height: 44px;
+      border-radius: 9px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .choice-btn:hover {
+      background: #e2e8f0;
+    }
+
+    .choice-btn.selected {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .choice-btn.correct {
+      background: var(--success);
+      color: #fff;
+      border-color: var(--success);
+    }
+
+    .choice-btn.wrong {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+    }
+
+    /* SVG сцены */
+    .svg-box {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin: 12px 0;
+      text-align: center;
+      overflow-x: auto;
+    }
+
+    .svg-box svg {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .svg-click {
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    .svg-click:hover {
+      opacity: 0.84;
+    }
+
+    /* Таблица обратного хода (Модуль 2) */
+    .retro-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 10px;
+      margin: 12px 0;
+    }
+
+    .retro-cell {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .retro-cell.ok {
+      border-color: var(--success);
+      background: var(--success-light);
+    }
+
+    .retro-cell.bad {
+      border-color: var(--danger);
+      background: var(--danger-light);
+    }
+
+    .retro-num {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+    }
+
+    .retro-moves {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      font-family: "Courier New", Courier, monospace;
+    }
+
+    .retro-select {
+      width: 100%;
+      min-height: 40px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-weight: 700;
+      font-size: 0.9rem;
+      text-align: center;
+      background: #fff;
+      color: var(--text);
+    }
+
+    /* Игровая арена «Дуэль с ИИ» (Модуль 3) */
+    .arena-panel {
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 14px;
+      padding: 18px;
+      text-align: center;
+      margin: 12px 0;
+    }
+
+    .arena-stones-num {
+      font-size: 2.3rem;
+      font-weight: 900;
+      color: #38bdf8;
+      line-height: 1.2;
+      margin: 6px 0;
+    }
+
+    .arena-bar-track {
+      width: 100%;
+      max-width: 440px;
+      height: 14px;
+      background: #1e293b;
+      border-radius: 999px;
+      margin: 10px auto;
+      overflow: hidden;
+      border: 1px solid #334155;
+    }
+
+    .arena-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #38bdf8, #34d399);
+      transition: width 0.3s ease;
+    }
+
+    .arena-log {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      margin-top: 10px;
+      min-height: 42px;
+      line-height: 1.55;
+    }
+
+    /* Расчётные задачи ЕГЭ */
+    .calc-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 10px;
+    }
+
+    .calc-input {
+      padding: 9px 12px;
+      min-height: 44px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      width: 155px;
+    }
+
+    .hint-box {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: var(--warning-light);
+      border-left: 3px solid var(--warning);
+      border-radius: 0 8px 8px 0;
+      font-size: 0.88rem;
+    }
+
+    /* Тест */
+    .quiz-q {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .quiz-opt {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 11px 14px;
+      min-height: 44px;
+      margin-top: 8px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.93rem;
+      transition: all 0.15s;
+    }
+
+    .quiz-opt:hover {
+      border-color: var(--primary);
+    }
+
+    .quiz-opt.selected {
+      border-color: var(--primary);
+      background: var(--primary-light);
+      font-weight: 600;
+    }
+
+    .quiz-opt.correct {
+      border-color: var(--success);
+      background: var(--success-light);
+      color: #065f46;
+      font-weight: 700;
+    }
+
+    .quiz-opt.wrong {
+      border-color: var(--danger);
+      background: var(--danger-light);
+      color: #991b1b;
+    }
+
+    .quiz-explain {
+      display: none;
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.87rem;
+      background: var(--warning-light);
+      border-left: 3px solid var(--warning);
+      color: #78350f;
+    }
+
+    /* Карточка результата */
+    .cert-box {
+      border: 3px solid var(--primary);
+      background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%);
+      border-radius: 18px;
+      padding: 24px;
+      text-align: center;
+      margin-top: 18px;
+    }
+
+    .cert-date-badge {
+      display: inline-block;
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      font-weight: 700;
+      font-size: 0.92rem;
+      padding: 5px 14px;
+      border-radius: 999px;
+      margin: 6px 0 4px;
+    }
+
+    .cert-grade {
+      display: inline-block;
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: var(--success);
+      background: var(--success-light);
+      padding: 8px 24px;
+      border-radius: 12px;
+      margin: 12px 0;
+    }
+
+    .feedback {
+      margin-top: 10px;
+      font-weight: 600;
+      font-size: 0.93rem;
+    }
+
+    @media (max-width: 600px) {
+      .card { padding: 16px; }
+      h1 { font-size: 1.32rem; }
+      h2 { font-size: 1.16rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-row">
+        <span class="badge">Информатика • 11 класс</span>
+        <span class="date-pill">Дата: 27.11.2026</span>
+        <span class="timer-box" id="timerDisplay">Время: 00:00 / 45:00</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressBar"></div>
+      </div>
+      <nav class="nav-pills" id="navPills">
+        <button class="nav-pill active" onclick="goToStep(0)">Старт</button>
+        <button class="nav-pill" onclick="goToStep(1)">1. Дерево игры и позиции</button>
+        <button class="nav-pill" onclick="goToStep(2)">2. Обратный ход и Python</button>
+        <button class="nav-pill" onclick="goToStep(3)">3. Дуэль и задачи ЕГЭ</button>
+        <button class="nav-pill" onclick="goToStep(4)">4. Итоговый контроль</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ШАГ 0: ВВЕДЕНИЕ -->
+    <section class="module active" id="step-0">
+      <div class="card">
+        <span class="time-tag">Самостоятельный урок • 45 минут • 27 ноября 2026 г.</span>
+        <h1>Дискретные игры двух игроков с полной информацией. Дерево игры и выигрышная стратегия</h1>
+        <p>Теория игр — один из ключевых разделов информатики и искусственного интеллекта, лежащий в основе игровых алгоритмов (шахматные движки, минимакс, альфа-бета отсечение) и заданий <strong>№ 19, 20 и 21 ЕГЭ по информатике</strong>.</p>
+        <p>На этом уроке ты освоишь математическую модель <strong>дерева игры</strong>, научишься находить <strong>выигрышные и проигрышные позиции</strong> методом обратного хода, разберёшь универсальный рекурсивный шаблон на <strong>Python</strong> и опробуешь выигрышную стратегию в реальной дуэли против безошибочного ИИ.</p>
+
+        <div class="callout">
+          <strong>План работы на урок (45 минут):</strong><br />
+          1. Изучить правила разметки дерева игры на интерактивной SVG-схеме и пройти проверку терминов.<br />
+          2. Освоить метод ретроспективного анализа (обратного хода) и код на Python (`any` / `all`).<br />
+          3. Обыграть оптимального ИИ-соперника, решить тройку задач ЕГЭ № 19–21 и выполнить итоговый тест (8 вопросов).
+        </div>
+
+        <label for="studentNameInput"><strong>Введи фамилию, имя и класс перед началом:</strong></label>
+        <input type="text" id="studentNameInput" class="input-field" placeholder="Например: Чернов Дмитрий, 11-А" />
+
+        <div class="nav-footer">
+          <span></span>
+          <button class="btn" onclick="startLesson()">Начать урок →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ШАГ 1: ДИСКРЕТНЫЕ ИГРЫ, ПОЗИЦИИ И ДЕРЕВО ИГРЫ -->
+    <section class="module" id="step-1">
+      <div class="card">
+        <span class="time-tag">Модуль 1 • Рекомендуемое время: 11 минут</span>
+        <h2>1. Дискретные игры с полной информацией и дерево игры</h2>
+        <p><strong>Дискретная игра двух игроков с полной информацией</strong> — это игра, в которой:</p>
+        <ul>
+          <li>Два игрока (в задачах ЕГЭ — <strong>Петя</strong>, ходящий первым, и <strong>Ваня</strong>, ходящий вторым) делают ходы строго по очереди.</li>
+          <li>Полностью отсутствует элемент случайности (нет кубиков или закрытых карт) — оба игрока в каждый момент видят всё состояние игры и все возможные ходы.</li>
+          <li>Число состояний и ходов конечно, а игра гарантированно завершается победой одного из игроков (или ничьей).</li>
+        </ul>
+
+        <div class="grid-2">
+          <div class="info-box" style="border-left: 4px solid var(--success);">
+            <strong>Выигрышная позиция (В)</strong>
+            Позиция, из которой у ходящего сейчас игрока существует <strong>хотя бы один</strong> ход в проигрышную позицию (П) соперника (или сразу в терминальную победную позицию).
+          </div>
+          <div class="info-box" style="border-left: 4px solid var(--danger);">
+            <strong>Проигрышная позиция (П)</strong>
+            Позиция, из которой <strong>все без исключения</strong> допустимые ходы ведут только в выигрышные позиции (В) для соперника.
+          </div>
+        </div>
+
+        <div class="callout warn">
+          <strong>Что такое выигрышная стратегия?</strong><br />
+          Это точное правило выбора ходов, которое гарантирует игроку победу <strong>при любых допустимых ответных ходах противника</strong> (независимо от того, как хитро играет соперник). По <em>теореме Цермело</em>, в любой конечной игре с полной информацией без ничьих выигрышная стратегия гарантированно существует ровно у одного из игроков.
+        </div>
+
+        <div class="interactive-zone">
+          <div class="interactive-title">Интерактивное дерево игры: Анализ стратегии Пети за 2 хода</div>
+          <p style="font-size: 0.92rem;"><strong>Правила игры:</strong> в куче камни. За ход можно <code>+1</code> или <code>×2</code>. Побеждает тот, после чьего хода в куче станет <strong>≥ 13 камней</strong>. <strong>Нажимай на узлы дерева</strong> (начиная со старта <code>S = 5</code>), чтобы понять, почему зелёная ветвь гарантирует Пете победу:</p>
+
+          <div class="svg-box">
+            <svg viewBox="0 0 580 250" style="max-width:580px;">
+              <!-- Рёбра дерева -->
+              <!-- От 5 -->
+              <line x1="290" y1="36" x2="175" y2="96" stroke="#059669" stroke-width="3.5" />
+              <text x="215" y="60" font-size="11" font-weight="bold" fill="#059669">+1 (Верно!)</text>
+              <line x1="290" y1="36" x2="430" y2="96" stroke="#dc2626" stroke-width="2.2" stroke-dasharray="5,3" />
+              <text x="380" y="60" font-size="11" font-weight="bold" fill="#dc2626">×2 (Ошибка)</text>
+
+              <!-- От 6 (ходы Вани) -->
+              <line x1="175" y1="96" x2="95" y2="162" stroke="#475569" stroke-width="2.4" />
+              <text x="122" y="126" font-size="11" font-weight="bold" fill="#475569">+1</text>
+              <line x1="175" y1="96" x2="255" y2="162" stroke="#475569" stroke-width="2.4" />
+              <text x="230" y="126" font-size="11" font-weight="bold" fill="#475569">×2</text>
+
+              <!-- От 10 (ход Вани) -->
+              <line x1="430" y1="96" x2="430" y2="162" stroke="#dc2626" stroke-width="2.5" />
+              <text x="444" y="132" font-size="11" font-weight="bold" fill="#dc2626">×2</text>
+
+              <!-- От 7 и 12 (победные ходы Пети) -->
+              <line x1="95" y1="162" x2="95" y2="220" stroke="#059669" stroke-width="3" />
+              <text x="110" y="196" font-size="11" font-weight="bold" fill="#059669">×2</text>
+              <line x1="255" y1="162" x2="255" y2="220" stroke="#059669" stroke-width="3" />
+              <text x="270" y="196" font-size="11" font-weight="bold" fill="#059669">×2</text>
+
+              <!-- Подписи уровней слева -->
+              <text x="14" y="40" font-size="10" font-weight="bold" fill="#64748b">Старт</text>
+              <text x="14" y="100" font-size="10" font-weight="bold" fill="#1d4ed8">Ход Пети 1</text>
+              <text x="14" y="166" font-size="10" font-weight="bold" fill="#b45309">Ход Вани 1</text>
+              <text x="14" y="224" font-size="10" font-weight="bold" fill="#059669">Ход Пети 2</text>
+
+              <!-- Узел 5 -->
+              <g class="svg-click" onclick="inspectTreeNode('n5')">
+                <circle cx="290" cy="36" r="20" fill="#dbeafe" stroke="#1d4ed8" stroke-width="3" />
+                <text x="290" y="41" font-size="14" font-weight="bold" text-anchor="middle" fill="#1e3a8a">5</text>
+              </g>
+              <!-- Узел 6 -->
+              <g class="svg-click" onclick="inspectTreeNode('n6')">
+                <circle cx="175" cy="96" r="20" fill="#d1fae5" stroke="#059669" stroke-width="3" />
+                <text x="175" y="101" font-size="14" font-weight="bold" text-anchor="middle" fill="#065f46">6</text>
+              </g>
+              <!-- Узел 10 -->
+              <g class="svg-click" onclick="inspectTreeNode('n10')">
+                <circle cx="430" cy="96" r="20" fill="#fee2e2" stroke="#dc2626" stroke-width="2.5" />
+                <text x="430" y="101" font-size="14" font-weight="bold" text-anchor="middle" fill="#991b1b">10</text>
+              </g>
+              <!-- Узлы 7, 12, 20 -->
+              <g class="svg-click" onclick="inspectTreeNode('n7')">
+                <circle cx="95" cy="162" r="20" fill="#fef3c7" stroke="#d97706" stroke-width="2.5" />
+                <text x="95" y="167" font-size="14" font-weight="bold" text-anchor="middle" fill="#92400e">7</text>
+              </g>
+              <g class="svg-click" onclick="inspectTreeNode('n12')">
+                <circle cx="255" cy="162" r="20" fill="#fef3c7" stroke="#d97706" stroke-width="2.5" />
+                <text x="255" y="167" font-size="14" font-weight="bold" text-anchor="middle" fill="#92400e">12</text>
+              </g>
+              <g class="svg-click" onclick="inspectTreeNode('n20')">
+                <rect x="394" y="144" width="72" height="34" rx="8" fill="#dc2626" />
+                <text x="430" y="166" font-size="12" font-weight="bold" text-anchor="middle" fill="#ffffff">20 (Ваня!)</text>
+              </g>
+              <!-- Финал 14, 24 -->
+              <g class="svg-click" onclick="inspectTreeNode('win')">
+                <rect x="57" y="204" width="76" height="34" rx="8" fill="#059669" />
+                <text x="95" y="226" font-size="12" font-weight="bold" text-anchor="middle" fill="#ffffff">14 (Петя!)</text>
+                <rect x="217" y="204" width="76" height="34" rx="8" fill="#059669" />
+                <text x="255" y="226" font-size="12" font-weight="bold" text-anchor="middle" fill="#ffffff">24 (Петя!)</text>
+              </g>
+            </svg>
+          </div>
+
+          <div class="info-box" id="treeNodeDesc"></div>
+
+          <hr style="margin: 18px 0; border: none; border-top: 1px solid var(--border);" />
+
+          <div class="interactive-title">Мини-проверка: Основные понятия теории игр</div>
+          <div id="m1Container"></div>
+          <button class="btn btn-sm" onclick="checkM1()">Проверить ответы</button>
+          <div class="feedback" id="m1Feedback"></div>
+        </div>
+
+        <div class="nav-footer">
+          <button class="btn btn-secondary" onclick="goToStep(0)">← Назад</button>
+          <button class="btn" onclick="goToStep(2)">Дальше: Обратный ход и Python →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ШАГ 2: РЕТРОСПЕКТИВНЫЙ АНАЛИЗ И ПРОГРАММНОЕ РЕШЕНИЕ НА PYTHON -->
+    <section class="module" id="step-2">
+      <div class="card">
+        <span class="time-tag">Модуль 2 • Рекомендуемое время: 12 минут</span>
+        <h2>2. Метод обратного хода и решение задач на Python</h2>
+        <p>Чтобы не рисовать огромное дерево для больших чисел, применяют <strong>ретроспективный анализ (обратный ход)</strong>: позиции размечают от победной границы назад к началу:</p>
+        <ol>
+          <li><strong>В1 (Выигрыш за 1 ход):</strong> все позиции, из которых хотя бы один ход сразу даёт победное число.</li>
+          <li><strong>П1 (Проигрыш за 1 ход соперника — ЕГЭ № 19):</strong> позиции, из которых <em>все</em> ходы ведут только в <strong>В1</strong>.</li>
+          <li><strong>В2 (Выигрыш за 2 хода — ЕГЭ № 20):</strong> позиции (не В1), из которых существует <em>хотя бы один</em> ход в <strong>П1</strong>.</li>
+          <li><strong>П1/2 (Проигрыш за 1 или 2 хода — ЕГЭ № 21):</strong> позиции, из которых <em>все</em> ходы ведут в <strong>В1</strong> или <strong>В2</strong> (причём есть хотя бы один ход в <strong>В2</strong>).</li>
+        </ol>
+
+        <h3>Универсальный шаблон решения на Python (ЕГЭ № 19–21)</h3>
+        <p>В рекурсивной функции <code>f(s, m)</code> параметр <code>s</code> хранит текущее число камней, а <code>m</code> — сколько полуходов осталось до победы. На ходе выигрывающего игрока применяется логическая функция <code>any()</code> (достаточно <em>одного</em> удачного хода), а на ходе проигрывающего — <code>all()</code> (победа должна наступать при <em>любом</em> его ходе):</p>
+
+        <div class="code-block">def f(s, m):
+    if s &gt;= 29:              # Условие окончания игры (победа)
+        return m % 2 == 0    # True, если победил нужный игрок
+    if m == 0:               # Ходы закончились, но победы нет
+        return False
+    moves = [f(s + 1, m - 1), f(s * 2, m - 1)]
+    # Выигрывающий игрок выбирает лучший ход (any), соперник проверяется по всем (all)
+    return any(moves) if (m - 1) % 2 == 0 else all(moves)
+
+print("№19 (П1):  ", [s for s in range(1, 29) if f(s, 2)])
+print("№20 (В2):  ", [s for s in range(1, 29) if not f(s, 1) and f(s, 3)])
+print("№21 (П1/2):", [s for s in range(1, 29) if not f(s, 2) and f(s, 4)])</div>
+
+        <div class="interactive-zone">
+          <div class="interactive-title">Тренажёр обратного хода: Разметь позиции игры</div>
+          <p style="font-size: 0.92rem;"><strong>Правила:</strong> ходы <code>+1</code> и <code>×2</code>, победа при <strong>S ≥ 13</strong> (при <code>S = 9…12</code> очевидно В1). Определи статус каждой позиции от <strong>8 вниз к 3</strong>:</p>
+
+          <div class="retro-grid" id="retroGrid"></div>
+
+          <div style="margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap;">
+            <button class="btn btn-sm" onclick="checkRetroGrid()">Проверить разметку</button>
+            <button class="btn btn-sm btn-secondary" onclick="resetRetroGrid()">Сбросить</button>
+          </div>
+          <div class="feedback" id="m2Feedback"></div>
+        </div>
+
+        <div class="nav-footer">
+          <button class="btn btn-secondary" onclick="goToStep(1)">← Назад</button>
+          <button class="btn" onclick="goToStep(3)">Дальше: Дуэль с ИИ и задачи ЕГЭ →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ШАГ 3: ДУЭЛЬ С ИИ И ЗАДАЧИ ЕГЭ № 19–21 -->
+    <section class="module" id="step-3">
+      <div class="card">
+        <span class="time-tag">Модуль 3 • Рекомендуемое время: 14 минут</span>
+        <h2>3. Практикум: Дуэль с оптимальным ИИ и тройка задач ЕГЭ</h2>
+
+        <div class="interactive-zone">
+          <div class="interactive-title">Практикум 3.1: Обыграй безошибочного ИИ-соперника!</div>
+          <p style="font-size: 0.92rem;"><strong>Условие дуэли:</strong> Начальная куча — <strong>6 камней</strong>. Ходы: <code>+1</code> или <code>×2</code>. Побеждает тот, кто первым получит <strong>≥ 19 камней</strong>. Ты играешь первым (Петя), против тебя — идеальный алгоритм (Ваня), который мгновенно наказывает за любую ошибку. Найди проигрышные позиции (подсказка: начни с поиска П1) и доведи партию до победы!</p>
+
+          <div class="arena-panel">
+            <div style="font-size: 0.85rem; color: #94a3b8; font-weight: 700;">ТЕКУЩЕЕ ЧИСЛО КАМНЕЙ В КУЧЕ (ЦЕЛЬ: ≥ 19)</div>
+            <div class="arena-stones-num" id="arenaStones">6</div>
+            <div class="arena-bar-track">
+              <div class="arena-bar-fill" id="arenaBarFill" style="width: 31%;"></div>
+            </div>
+            <div style="display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 12px;">
+              <button class="btn btn-sm" id="btnMoveAdd" onclick="playerDuelMove('add')">Сделать ход: + 1</button>
+              <button class="btn btn-sm" id="btnMoveMul" onclick="playerDuelMove('mul')">Сделать ход: × 2</button>
+              <button class="btn btn-sm btn-secondary" onclick="resetDuel()">⟲ Начать заново</button>
+            </div>
+            <div class="arena-log" id="arenaLog">Твой ход! В куче 6 камней. Выбери стратегически верный ход.</div>
+          </div>
+          <div class="feedback" id="m3aFeedback"></div>
+
+          <hr style="margin: 20px 0; border: none; border-top: 1px solid var(--border);" />
+
+          <div class="interactive-title">Практикум 3.2: Реши тройку задач формата ЕГЭ № 19–21</div>
+          <p style="font-size: 0.92rem;"><strong>Общее условие для всех 3 задач:</strong> В одной куче лежит <i>S</i> камней (1 ≤ S ≤ 28). За один ход можно добавить <strong>1 камень (+1)</strong> или <strong>увеличить количество камней в два раза (×2)</strong>. Игра завершается, когда в куче становится <strong>не менее 29 камней</strong>. Первым ходит Петя, вторым — Ваня. Впиши в поля только целые числа:</p>
+
+          <div class="calc-card">
+            <div><strong>Задача 1 (ЕГЭ № 19 — П1).</strong> Укажите значение <i>S</i>, при котором Петя не может выиграть за один ход, но при <strong>любом</strong> ходе Пети Ваня может выиграть своим первым ходом.</div>
+            <div class="calc-row">
+              <input type="number" id="ege-19" class="calc-input" placeholder="Значение S" />
+              <button class="btn btn-sm btn-secondary" onclick="toggleHint('h-19')">Подсказка</button>
+            </div>
+            <div class="hint-box" id="h-19">Позиции В1 (победа в 1 ход): 15…28 (так как 15 × 2 = 30 ≥ 29). Нужна позиция S ≤ 14, из которой оба хода (S + 1 и S × 2) попадают в диапазон 15…28. Проверь S = 14!</div>
+          </div>
+
+          <div class="calc-card">
+            <div><strong>Задача 2 (ЕГЭ № 20 — В2).</strong> Найдите <strong>наименьшее</strong> значение <i>S</i>, при котором у Пети есть выигрышная стратегия, позволяющая ему выиграть своим вторым ходом (но не первым) при любой игре Вани.</div>
+            <div class="calc-row">
+              <input type="number" id="ege-20" class="calc-input" placeholder="Наименьшее S" />
+              <button class="btn btn-sm btn-secondary" onclick="toggleHint('h-20')">Подсказка</button>
+            </div>
+            <div class="hint-box" id="h-20">Пете нужно своим 1-м ходом отправить Ваню в проигрышную позицию П1 = 14. В 14 можно попасть из 13 (ходом +1) и из 7 (ходом ×2). Выбери наименьшее из них!</div>
+          </div>
+
+          <div class="calc-card">
+            <div><strong>Задача 3 (ЕГЭ № 21 — П1/2).</strong> Найдите значение <i>S</i>, при котором у Вани есть выигрышная стратегия, позволяющая выиграть первым или вторым ходом при любой игре Пети, но нет стратегии, гарантирующей победу первым ходом.</div>
+            <div class="calc-row">
+              <input type="number" id="ege-21" class="calc-input" placeholder="Значение S" />
+              <button class="btn btn-sm btn-secondary" onclick="toggleHint('h-21')">Подсказка</button>
+            </div>
+            <div class="hint-box" id="h-21">Из искомой позиции все ходы Пети должны вести только в В1 (15…28) или В2 (7 и 13). Проверь S = 12: ходы 12 + 1 = 13 (В2) и 12 × 2 = 24 (В1).</div>
+          </div>
+
+          <button class="btn btn-sm" onclick="checkEgeTasks()">Проверить задачи № 19–21</button>
+          <div class="feedback" id="m3bFeedback"></div>
+        </div>
+
+        <div class="nav-footer">
+          <button class="btn btn-secondary" onclick="goToStep(2)">← Назад</button>
+          <button class="btn" onclick="goToStep(4)">Перейти к итоговому контролю →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ШАГ 4: ИТОГОВЫЙ КОНТРОЛЬ -->
+    <section class="module" id="step-4">
+      <div class="card">
+        <span class="time-tag">Модуль 4 • Рекомендуемое время: 8 минут</span>
+        <h2>4. Итоговый контроль знаний</h2>
+        <p>Ответь на 8 вопросов по всем разделам урока. После проверки ты увидишь пояснения к ошибочным ответам и получишь именную карточку с оценкой.</p>
+
+        <div id="finalQuizContainer"></div>
+
+        <button class="btn btn-success" style="width: 100%; margin-top: 10px;" onclick="finishLesson()">Завершить урок и получить оценку</button>
+
+        <div id="certificateSection" style="display: none;">
+          <div class="cert-box">
+            <div style="font-size: 0.88rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); font-weight: 700;">
+              Карточка прохождения урока • Информатика 11 класс
+            </div>
+            <div class="cert-date-badge">Дата урока: 27 ноября 2026 г. (27.11.2026)</div>
+            <h2 id="certStudentName" style="margin: 8px 0; color: var(--text);">Ученик 11 класса</h2>
+            <p style="margin-bottom: 4px;">Тема: «Дискретные игры двух игроков с полной информацией. Дерево игры и выигрышная стратегия»</p>
+            <div class="cert-grade" id="certGradeText">Оценка: 5 (Отлично)</div>
+            <p id="certStats" style="font-weight: 600;"></p>
+            <p id="certPracticeSummary" style="font-size: 0.9rem; color: var(--text-muted);"></p>
+            <p id="certCode" style="font-family: monospace; font-size: 0.9rem; color: var(--text-muted); margin-top: 4px;"></p>
+            <div class="callout success" style="text-align: left; margin-top: 12px;">
+              Сделай скриншот этой карточки и отправь учителю для выставления оценки в журнал!
+            </div>
+          </div>
+        </div>
+
+        <div class="nav-footer">
+          <button class="btn btn-secondary" onclick="goToStep(3)">← Вернуться к практикуму</button>
+          <button class="btn btn-secondary btn-sm" onclick="resetAll()">Пройти заново</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // --- СОСТОЯНИЕ УРОКА ---
+    const state = {
+      currentStep: 0,
+      completedSteps: [false, false, false, false, false],
+      secondsElapsed: 0,
+      studentName: "",
+      duel: { stones: 6, finished: false, log: [] },
+      m3aDone: false,
+      m3bDone: false
+    };
+
+    // --- ТАЙМЕР ---
+    setInterval(() => {
+      state.secondsElapsed++;
+      const m = String(Math.floor(state.secondsElapsed / 60)).padStart(2, "0");
+      const s = String(state.secondsElapsed % 60).padStart(2, "0");
+      document.getElementById("timerDisplay").textContent = `Время: ${m}:${s} / 45:00`;
+    }, 1000);
+
+    // --- НАВИГАЦИЯ ---
+    function goToStep(idx) {
+      document.querySelectorAll(".module").forEach((el, i) => el.classList.toggle("active", idx === i));
+      document.querySelectorAll(".nav-pill").forEach((pill, i) => {
+        pill.classList.toggle("active", idx === i);
+        pill.classList.toggle("done", state.completedSteps[i]);
+      });
+      state.currentStep = idx;
+      updateProgress();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function markStepDone(idx) {
+      state.completedSteps[idx] = true;
+      const pills = document.querySelectorAll(".nav-pill");
+      if (pills[idx]) pills[idx].classList.add("done");
+      updateProgress();
+    }
+
+    function updateProgress() {
+      const done = state.completedSteps.filter(Boolean).length;
+      const pct = Math.min(100, Math.round((done / 4) * 100));
+      document.getElementById("progressBar").style.width = `${pct}%`;
+    }
+
+    function startLesson() {
+      const val = document.getElementById("studentNameInput").value.trim();
+      state.studentName = val || "Ученик 11 класса";
+      markStepDone(0);
+      goToStep(1);
+    }
+
+    // --- МОДУЛЬ 1: ИНСПЕКТОР ДЕРЕВА ИГРЫ И КЛАССИФИКАТОР ---
+    const treeNodesInfo = {
+      n5: "<strong>Корень дерева (S = 5) — Выигрышная позиция В2:</strong> Петя не может выиграть за 1 ход (максимум 5 × 2 = 10 &lt; 13), но у него есть сильный ход <code>+1</code> в проигрышную для Вани позицию <code>6</code>.",
+      n6: "<strong>Позиция 6 (ход Вани) — Проигрышная позиция П1:</strong> Что бы ни выбрал Ваня (+1 → 7 или ×2 → 12), он передаёт Пете позицию, из которой Петя мгновенно выигрывает умножением на 2.",
+      n10: "<strong>Позиция 10 (ошибочный ход Пети 5 × 2):</strong> Отдав Ване 10 камней, Петя сам дарит ему победу — Ваня сразу делает <code>10 × 2 = 20 ≥ 13</code>. При наличии выигрышной стратегии такие ветви игрок не выбирает.",
+      n7: "<strong>Позиция 7 (после хода Вани 6 + 1):</strong> Петя отвечает <code>7 × 2 = 14 ≥ 13</code> и завершает игру победой своим вторым ходом.",
+      n12: "<strong>Позиция 12 (после хода Вани 6 × 2):</strong> Петя отвечает <code>12 × 2 = 24 ≥ 13</code> (или <code>12 + 1 = 13</code>) и также побеждает своим вторым ходом.",
+      n20: "<strong>Терминальный лист 20 (победа Вани):</strong> Возникает только если Петя отклонился от выигрышной стратегии на первом шаге.",
+      win: "<strong>Терминальные листья 14 и 24 (победа Пети):</strong> Обе ветви после позиции 6 завершаются гарантированной победой Пети на втором ходу — это и доказывает существование выигрышной стратегии."
+    };
+
+    function inspectTreeNode(key) {
+      document.getElementById("treeNodeDesc").innerHTML = treeNodesInfo[key];
+    }
+    inspectTreeNode("n5");
+
+    const sortStorage = { m1Container: {} };
+    const m1Data = [
+      { text: "Оба игрока видят всю игровую ситуацию и все допустимые ходы, элемент случайности отсутствует", answer: "Игра с полной информацией" },
+      { text: "Позиция, из которой существует хотя бы один ход в проигрышную позицию соперника", answer: "Выигрышная позиция (В)" },
+      { text: "Позиция, из которой все допустимые ходы ведут только в выигрышные позиции соперника", answer: "Проигрышная позиция (П)" },
+      { text: "Правило выбора ходов, гарантирующее победу при любых ответных действиях противника", answer: "Выигрышная стратегия" }
+    ];
+
+    function buildM1() {
+      const box = document.getElementById("m1Container");
+      const opts = ["Игра с полной информацией", "Выигрышная позиция (В)", "Проигрышная позиция (П)", "Выигрышная стратегия"];
+      box.innerHTML = "";
+      m1Data.forEach((item, idx) => {
+        const div = document.createElement("div");
+        div.className = "sort-item";
+        div.innerHTML = `
+          <div class="sort-item-text"><strong>${idx + 1}.</strong> ${item.text}</div>
+          <div class="sort-buttons" id="m1-btns-${idx}">
+            ${opts.map(o => `<button class="choice-btn" onclick="selM1(${idx}, '${o}', this)">${o}</button>`).join("")}
+          </div>
+        `;
+        box.appendChild(div);
+      });
+    }
+
+    function selM1(idx, opt, btn) {
+      sortStorage.m1Container[idx] = opt;
+      document.getElementById(`m1-btns-${idx}`).querySelectorAll(".choice-btn").forEach(b => b.classList.remove("selected", "correct", "wrong"));
+      btn.classList.add("selected");
+    }
+
+    function checkM1() {
+      let ok = 0;
+      m1Data.forEach((item, idx) => {
+        const chosen = sortStorage.m1Container[idx];
+        document.getElementById(`m1-btns-${idx}`).querySelectorAll(".choice-btn").forEach(b => {
+          b.classList.remove("selected", "correct", "wrong");
+          if (b.textContent === chosen) {
+            if (chosen === item.answer) { b.classList.add("correct"); ok++; }
+            else { b.classList.add("wrong"); }
+          }
+        });
+      });
+      const fb = document.getElementById("m1Feedback");
+      if (ok === m1Data.length) {
+        fb.style.color = "var(--success)";
+        fb.textContent = "Верно! Базовые понятия теории игр и дерева игры усвоены.";
+        markStepDone(1);
+      } else {
+        fb.style.color = "var(--warning)";
+        fb.textContent = `Правильно: ${ok} из ${m1Data.length}. Проверь выделенные красным пункты.`;
+      }
+    }
+    buildM1();
+
+    // --- МОДУЛЬ 2: ТРЕНАЖЁР ОБРАТНОГО ХОДА (+1, ×2, ПОБЕДА ≥ 13) ---
+    const retroItems = [
+      { s: 8, moves: "→ 9, 16", ans: "В1" },
+      { s: 7, moves: "→ 8, 14", ans: "В1" },
+      { s: 6, moves: "→ 7, 12", ans: "П1" },
+      { s: 5, moves: "→ 6, 10", ans: "В2" },
+      { s: 4, moves: "→ 5, 8", ans: "П1/2" },
+      { s: 3, moves: "→ 4, 6", ans: "В2" }
+    ];
+
+    function renderRetroGrid() {
+      const grid = document.getElementById("retroGrid");
+      grid.innerHTML = "";
+      retroItems.forEach((item, idx) => {
+        grid.innerHTML += `
+          <div class="retro-cell" id="rcell-${idx}">
+            <div class="retro-num">S = ${item.s}</div>
+            <div class="retro-moves">${item.moves}</div>
+            <select class="retro-select" id="rsel-${idx}">
+              <option value="">Выбери...</option>
+              <option value="В1">В1</option>
+              <option value="П1">П1</option>
+              <option value="В2">В2</option>
+              <option value="П1/2">П1/2</option>
+            </select>
+          </div>
+        `;
+      });
+    }
+
+    function resetRetroGrid() {
+      document.getElementById("m2Feedback").textContent = "";
+      renderRetroGrid();
+    }
+
+    function checkRetroGrid() {
+      let ok = 0;
+      let empty = false;
+      retroItems.forEach((item, idx) => {
+        const sel = document.getElementById(`rsel-${idx}`);
+        const cell = document.getElementById(`rcell-${idx}`);
+        cell.classList.remove("ok", "bad");
+        if (!sel.value) { empty = true; return; }
+        if (sel.value === item.ans) { cell.classList.add("ok"); ok++; }
+        else { cell.classList.add("bad"); }
+      });
+
+      const fb = document.getElementById("m2Feedback");
+      if (empty) {
+        fb.style.color = "var(--warning)";
+        fb.textContent = "Заполни статус для всех 6 позиций (двигайся от S = 8 к S = 3)!";
+        return;
+      }
+      if (ok === retroItems.length) {
+        fb.style.color = "var(--success)";
+        fb.textContent = "Превосходно! Вся таблица обратного хода заполнена безошибочно: 8(В1), 7(В1), 6(П1), 5(В2), 4(П1/2), 3(В2).";
+        markStepDone(2);
+      } else {
+        fb.style.color = "var(--danger)";
+        fb.textContent = `Верно размечено: ${ok} из ${retroItems.length}. Подсказка: из S = 3 есть ход ×2 прямо в П1 (S = 6), поэтому 3 — это В2!`;
+      }
+    }
+    renderRetroGrid();
+
+    // --- МОДУЛЬ 3.1: ДУЭЛЬ С ОПТИМАЛЬНЫМ ИИ (+1, ×2, ПОБЕДА ≥ 19, СТАРТ = 6) ---
+    function updateArenaUI(msg) {
+      const s = state.duel.stones;
+      document.getElementById("arenaStones").textContent = s;
+      const pct = Math.min(100, Math.round((s / 19) * 100));
+      document.getElementById("arenaBarFill").style.width = `${pct}%`;
+      document.getElementById("btnMoveAdd").disabled = state.duel.finished;
+      document.getElementById("btnMoveMul").disabled = state.duel.finished;
+      if (msg) document.getElementById("arenaLog").innerHTML = msg;
+    }
+
+    function resetDuel() {
+      state.duel = { stones: 6, finished: false, log: [] };
+      document.getElementById("m3aFeedback").textContent = "";
+      updateArenaUI("Твой ход! В куче 6 камней. Помни: проигрышные позиции здесь — 9 (П1) и 7 (П1/2).");
+    }
+
+    function playerDuelMove(type) {
+      if (state.duel.finished) return;
+      const prev = state.duel.stones;
+      const next = type === "add" ? prev + 1 : prev * 2;
+      const moveLabel = type === "add" ? "+1" : "×2";
+      state.duel.stones = next;
+      state.duel.log.push(`Петя (ты): ${prev} (${moveLabel}) → ${next}`);
+
+      const fb = document.getElementById("m3aFeedback");
+      if (next >= 19) {
+        state.duel.finished = true;
+        state.m3aDone = true;
+        updateArenaUI(state.duel.log.join("<br />") + "<br /><strong style='color:#34d399;'>ПОБЕДА! В куче ≥ 19 камней!</strong>");
+        fb.style.color = "var(--success)";
+        fb.textContent = "Браво! Ты безошибочно провёл выигрышную стратегию (через проигрышные позиции 7 и 9) и обыграл идеального ИИ!";
+        if (state.m3aDone && state.m3bDone) markStepDone(3);
+        return;
+      }
+
+      // Ход идеального ИИ (Вани)
+      let aiMove = "add";
+      let aiNext = next + 1;
+
+      if (next * 2 >= 19) {
+        aiMove = "mul";
+        aiNext = next * 2;
+      } else if (next + 1 >= 19) {
+        aiMove = "add";
+        aiNext = next + 1;
+      } else if (next + 1 === 9) {
+        aiMove = "add";
+        aiNext = 9;
+      } else if (next * 2 === 9) {
+        aiMove = "mul";
+        aiNext = 9;
+      } else if (next + 1 === 7) {
+        aiMove = "add";
+        aiNext = 7;
+      } else {
+        // ИИ в проигрышной позиции — затягивает игру ходом +1 (например, 7 -> 8, 9 -> 10)
+        aiMove = "add";
+        aiNext = next + 1;
+      }
+
+      const aiLabel = aiMove === "add" ? "+1" : "×2";
+      state.duel.stones = aiNext;
+      state.duel.log.push(`Ваня (ИИ): ${next} (${aiLabel}) → ${aiNext}`);
+
+      if (aiNext >= 19) {
+        state.duel.finished = true;
+        updateArenaUI(state.duel.log.join("<br />") + "<br /><strong style='color:#f87171;'>ИИ победил! Нажми «Начать заново» и попробуй другую стратегию.</strong>");
+        fb.style.color = "var(--danger)";
+        fb.textContent = "Соперник воспользовался ошибкой! Подсказка: на старте 6 нельзя нажимать ×2 (иначе ИИ сделает 12 × 2 = 24), верный путь: 6 → 7, а затем 8 → 9.";
+      } else {
+        updateArenaUI(state.duel.log.join("<br />") + "<br /><strong style='color:#38bdf8;'>Твой следующий ход!</strong>");
+      }
+    }
+    resetDuel();
+
+    // --- МОДУЛЬ 3.2: ЗАДАЧИ ЕГЭ № 19–21 ---
+    function toggleHint(id) {
+      const el = document.getElementById(id);
+      el.style.display = el.style.display === "block" ? "none" : "block";
+    }
+
+    function checkEgeTasks() {
+      const a19 = Number(document.getElementById("ege-19").value.trim());
+      const a20 = Number(document.getElementById("ege-20").value.trim());
+      const a21 = Number(document.getElementById("ege-21").value.trim());
+
+      let ok = 0;
+      if (a19 === 14) ok++;
+      if (a20 === 7) ok++;
+      if (a21 === 12) ok++;
+
+      const fb = document.getElementById("m3bFeedback");
+      if (ok === 3) {
+        state.m3bDone = true;
+        fb.style.color = "var(--success)";
+        fb.textContent = "Отлично! Вся тройка задач ЕГЭ решена безошибочно: №19 = 14, №20 = 7 (наименьшее из 7 и 13), №21 = 12.";
+        if (state.m3aDone && state.m3bDone) markStepDone(3);
+      } else {
+        fb.style.color = "var(--warning)";
+        fb.textContent = `Решено верно: ${ok} из 3. Открой подсказки к нерешённым задачам и проверь обратный ход от 29.`;
+      }
+    }
+
+    // --- МОДУЛЬ 4: ИТОГОВЫЙ ТЕСТ С РАЗБОРОМ ОШИБОК ---
+    const quizData = [
+      {
+        q: "1. Какая из перечисленных игр относится к дискретным играм двух игроков с полной информацией?",
+        options: [
+          "Покер (карты соперника закрыты)",
+          "Шахматы и игра «Камни в кучах» (Ним)",
+          "Нарды с бросанием игральных костей"
+        ],
+        correct: 1,
+        explain: "В шахматах и игре с камнями нет случайности и скрытых элементов — оба игрока полностью видят состояние игры."
+      },
+      {
+        q: "2. При каком условии позиция считается ВЫИГРЫШНОЙ (В) для игрока, чья сейчас очередь хода?",
+        options: [
+          "Если из неё существует хотя бы один ход в проигрышную позицию (П) соперника или сразу в победу",
+          "Только если абсолютно все ходы из неё ведут к немедленной победе",
+          "Если в куче чётное количество камней"
+        ],
+        correct: 0,
+        explain: "Игроку достаточно иметь хотя бы один верный ход, переводящий противника в проигрышную позицию."
+      },
+      {
+        q: "3. При каком условии позиция считается ПРОИГРЫШНОЙ (П) для текущего игрока?",
+        options: [
+          "Если из неё есть хотя бы один неудачный ход",
+          "Если абсолютно все возможные ходы из неё ведут только в выигрышные позиции (В) для соперника",
+          "Если у игрока меньше двух возможных ходов"
+        ],
+        correct: 1,
+        explain: "В проигрышной позиции игрок бессилен: любой допустимый ход отдаёт сопернику выигрышную позицию."
+      },
+      {
+        q: "4. Что обозначают вершины и рёбра в графе «дерево игры»?",
+        options: [
+          "Вершины — игровые позиции (состояния), рёбра — допустимые ходы игроков",
+          "Вершины — количество очков, рёбра — время размышления",
+          "Вершины — имена игроков, рёбра — номера партий"
+        ],
+        correct: 0,
+        explain: "Дерево игры моделирует развитие партий: узлы задают состояния игры, а направленные рёбра — переходы по ходам."
+      },
+      {
+        q: "5. В каком направлении выполняется разметка позиций при методе ретроспективного анализа (обратного хода)?",
+        options: [
+          "От начальной позиции к конечной",
+          "От терминальных (конечных победных) позиций назад к начальной позиции",
+          "В случайном порядке"
+        ],
+        correct: 1,
+        explain: "Ретроспективный анализ всегда движется с конца игры назад: сначала находят В1, затем П1, затем В2 и т.д."
+      },
+      {
+        q: "6. В рекурсивной программе на Python для задач № 19–21 какую функцию применяют к списку ходов на ходе ПРОИГРЫВАЮЩЕГО игрока (когда нужно учесть любую его игру)?",
+        options: ["any(moves)", "all(moves)", "sum(moves)"],
+        correct: 1,
+        explain: "Победа должна обеспечиваться при ЛЮБОМ ответном ходе соперника, поэтому на его ходе проверяется условие all(moves)."
+      },
+      {
+        q: "7. В игре с одной кучей камней разрешены ходы +1 и +2. Побеждает тот, кто первым получит ≥ 10 камней. При каком значении S второй игрок (Ваня) гарантированно выигрывает своим первым ходом (П1)?",
+        options: ["S = 6", "S = 7", "S = 8"],
+        correct: 1,
+        explain: "Из 8 и 9 побеждают за 1 ход (В1). Из S = 7 первый игрок может пойти только в 8 или 9 — оба ведут к победе второго игрока за 1 ход."
+      },
+      {
+        q: "8. В двух кучах лежит по 5 камней: (5, 5). За ход можно взять любое число камней из одной кучи; побеждает взявший последний камень. У кого есть выигрышная стратегия?",
+        options: [
+          "У первого игрока",
+          "У второго игрока (применяя симметричную стратегию — повторяя ход первого игрока в другой куче)",
+          "Выигрышной стратегии нет ни у кого"
+        ],
+        correct: 1,
+        explain: "При равных кучах второй игрок после любого хода первого берёт столько же камней из второй кучи, всегда возвращая симметрию (k, k) вплоть до победы (0, 0)."
+      }
+    ];
+    const quizAnswers = {};
+
+    function renderQuiz() {
+      const box = document.getElementById("finalQuizContainer");
+      box.innerHTML = "";
+      quizData.forEach((item, qIdx) => {
+        const div = document.createElement("div");
+        div.className = "quiz-q";
+        div.innerHTML = `
+          <div><strong>${item.q}</strong></div>
+          <div id="quiz-opts-${qIdx}">
+            ${item.options.map((opt, oIdx) => `
+              <button class="quiz-opt" onclick="selectQuiz(${qIdx}, ${oIdx}, this)">${opt}</button>
+            `).join("")}
+          </div>
+          <div class="quiz-explain" id="quiz-exp-${qIdx}"><strong>Пояснение:</strong> ${item.explain}</div>
+        `;
+        box.appendChild(div);
+      });
+    }
+
+    function selectQuiz(qIdx, oIdx, btn) {
+      quizAnswers[qIdx] = oIdx;
+      const box = document.getElementById(`quiz-opts-${qIdx}`);
+      box.querySelectorAll(".quiz-opt").forEach(b => b.classList.remove("selected", "correct", "wrong"));
+      btn.classList.add("selected");
+    }
+
+    function finishLesson() {
+      if (Object.keys(quizAnswers).length < quizData.length) {
+        alert("Ответь на все 8 вопросов теста перед завершением урока!");
+        return;
+      }
+
+      let score = 0;
+      quizData.forEach((item, qIdx) => {
+        const chosen = quizAnswers[qIdx];
+        const box = document.getElementById(`quiz-opts-${qIdx}`);
+        const exp = document.getElementById(`quiz-exp-${qIdx}`);
+        box.querySelectorAll(".quiz-opt").forEach((b, oIdx) => {
+          b.classList.remove("selected", "correct", "wrong");
+          if (oIdx === item.correct) b.classList.add("correct");
+          else if (oIdx === chosen && chosen !== item.correct) b.classList.add("wrong");
+        });
+        if (chosen === item.correct) {
+          score++;
+          exp.style.display = "none";
+        } else {
+          exp.style.display = "block";
+        }
+      });
+
+      const pct = Math.round((score / quizData.length) * 100);
+      let grade = 2;
+      let label = "Нужно повторить тему";
+      if (score >= 7) { grade = 5; label = "Отлично"; }
+      else if (score >= 5) { grade = 4; label = "Хорошо"; }
+      else if (score >= 4) { grade = 3; label = "Удовлетворительно"; }
+
+      markStepDone(4);
+      const mins = Math.max(1, Math.round(state.secondsElapsed / 60));
+      const practiceDone = [state.completedSteps[1], state.completedSteps[2], state.completedSteps[3]].filter(Boolean).length;
+      const code = `INF11-GAMES-271126-${score}${grade}`;
+
+      document.getElementById("certStudentName").textContent = state.studentName || "Ученик 11 класса";
+      document.getElementById("certGradeText").textContent = `Оценка: ${grade} (${label})`;
+      document.getElementById("certStats").textContent = `Тест: ${score} из ${quizData.length} (${pct}%) • Время работы: ~${mins} мин.`;
+      document.getElementById("certPracticeSummary").textContent = `Выполнено практических модулей: ${practiceDone} из 3`;
+      document.getElementById("certCode").textContent = `Код проверки: ${code}`;
+      document.getElementById("certificateSection").style.display = "block";
+      document.getElementById("certificateSection").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function resetAll() {
+      if (confirm("Сбросить прогресс и пройти урок заново?")) {
+        location.reload();
+      }
+    }
+
+    renderQuiz();
+  </script>
+</body>
+</html>
